@@ -1,17 +1,12 @@
-
 name: PS5 momo Restock Monitor
 
 'on':
+  workflow_dispatch:
   schedule:
     - cron: '2-59/5 * * * *'
-  workflow_dispatch:
 
 permissions:
-  contents: write
-
-concurrency:
-  group: ps5-momo-monitor
-  cancel-in-progress: false
+  contents: read
 
 jobs:
   monitor:
@@ -21,6 +16,14 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Restore previous stock state
+        uses: actions/cache/restore@v4
+        with:
+          path: state.json
+          key: ps5-stock-state-${{ github.run_id }}
+          restore-keys: |
+            ps5-stock-state-
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -33,18 +36,13 @@ jobs:
           pip install -r requirements.txt
           python -m playwright install --with-deps chromium
 
-      - name: Check momo stock and notify Discord
+      - name: Run PS5 stock monitor
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python monitor.py
 
-      - name: Save stock state
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add state.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Update PS5 stock monitor state"
-            git push
-          fi
-
+      - name: Save current stock state
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: ps5-stock-state-${{ github.run_id }}
