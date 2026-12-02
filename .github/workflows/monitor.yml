@@ -1,3 +1,4 @@
+
 name: PS5 momo Restock Monitor
 
 'on':
@@ -6,43 +7,38 @@ name: PS5 momo Restock Monitor
     - cron: '2-59/5 * * * *'
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: ps5-momo-monitor
+  cancel-in-progress: false
 
 jobs:
   monitor:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Restore previous stock state
-        uses: actions/cache/restore@v4
-        with:
-          path: state.json
-          key: ps5-stock-state-${{ github.run_id }}
-          restore-keys: |
-            ps5-stock-state-
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          python -m playwright install --with-deps chromium
+      - name: Upgrade pip
+        run: python -m pip install --upgrade pip
 
-      -  name: Run PS5 stock monitor
+      - name: Install requirements
+        run: pip install -r requirements.txt
+
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+
+      - name: Run PS5 stock monitor
         env:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python monitor.py
 
-      - name: Save current stock state
-        uses: actions/cache/save@v4
-        with:
-          path: state.json
-          key: ps5-stock-state-${{ github.run_id }}
+      - name: Save stock state
+        run: git add state.json && (git diff --cached --quiet || (git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com" && git commit -m "Update PS5 stock monitor state" && git push))
