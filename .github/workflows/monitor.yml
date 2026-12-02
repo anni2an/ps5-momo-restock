@@ -1,3 +1,4 @@
+
 name: PS5 momo Restock Monitor
 
 'on':
@@ -7,6 +8,10 @@ name: PS5 momo Restock Monitor
 
 permissions:
   contents: write
+
+concurrency:
+  group: ps5-momo-monitor
+  cancel-in-progress: false
 
 jobs:
   monitor:
@@ -33,7 +38,7 @@ jobs:
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
         run: python monitor.py
 
-       - name: Save stock state
+      - name: Save stock state
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -42,3 +47,4 @@ jobs:
             git commit -m "Update PS5 stock monitor state"
             git push
           fi
+
